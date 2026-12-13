@@ -3,7 +3,13 @@ import User from '../models/User.js';
 import { getCookieOptions } from '../config/env.js';
 export const requireAuth = async (req, res, next) => {
   let payload;
-  const token = req.headers.cookie?.split(';').map((part) => part.trim()).find((part) => part.startsWith('habitflow='))?.slice('habitflow='.length) || req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  // Prefer the explicit API token. A stale cookie must not override a refreshed Bearer token.
+  const bearerToken = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  const cookieToken = req.headers.cookie?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('habitflow='))
+    ?.slice('habitflow='.length);
+  const token = bearerToken || cookieToken;
   if (!token) return res.status(401).json({ message: 'Please sign in to continue.' });
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET);
@@ -30,4 +36,5 @@ export const issueSession = (res, user, remember = false) => {
   const token = jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn });
   const { sameSite, secure, domain } = getCookieOptions();
   res.setHeader('Set-Cookie', `habitflow=${token}; HttpOnly; SameSite=${sameSite}; Path=/; Max-Age=${maxAge}${secure ? '; Secure' : ''}${domain}`);
+  return token;
 };

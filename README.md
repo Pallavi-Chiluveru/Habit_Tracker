@@ -114,16 +114,16 @@ flowchart LR
   Client -->|deployed HTTPS origin| API
   API --> Auth --> Routes --> Models --> DB
   Routes -->|JSON responses| Client
-  API -->|Set-Cookie / clear cookie| Browser
+  API -->|JWT JSON response and HttpOnly cookie| Browser
 ```
 
 ### Frontend and API flow
 
-The browser loads the Vite-built React single-page app. React Router maps `/`, `/login`, `/register`, and the authenticated workspace routes. The Axios client sends JSON requests to `/api` and includes credentials. In local development Vite proxies `/api` to `http://127.0.0.1:5000` by default; production uses `VITE_API_BASE_URL` as the backend origin and appends `/api` in the client.
+The browser loads the Vite-built React single-page app. React Router maps `/`, `/login`, `/register`, and the authenticated workspace routes. The Axios client sends JSON requests to `/api`, includes credentials for the HttpOnly cookie session, and attaches a stored JWT as `Authorization: Bearer <token>` when available. In local development Vite proxies `/api` to `http://127.0.0.1:5000` by default; production uses `VITE_API_BASE_URL` as the backend origin and appends `/api` in the client.
 
 ### Authentication flow
 
-Registration validates the name, email and an eight-character minimum password, hashes the password with bcryptjs, and creates a MongoDB user. Login verifies the password hash. Both issue a signed JWT in an HttpOnly `habitflow` cookie (7 days, or 30 days when “Remember me” is selected). Authenticated routes read that cookie, with a Bearer token accepted as an alternative. The API returns user identity and preferences without the password. Logout expires the cookie. Production runtime checks require secure production cookie settings and valid HTTPS frontend origins.
+Registration validates the name, email and an eight-character minimum password, hashes the password with bcryptjs, and creates a MongoDB user. Login verifies the password hash. Both return the signed JWT alongside user identity and set it in an HttpOnly `habitflow` cookie (7 days, or 30 days when “Remember me” is selected). The frontend stores the returned JWT in local storage so cross-origin API requests can authenticate even when browsers block third-party cookies; it also sends credentials for cookie compatibility. Auth middleware prefers a Bearer token over the cookie, verifies it with `JWT_SECRET`, and loads the associated user. Invalid Bearer sessions are cleared and redirected to login. Logout expires the cookie and clears the frontend token. Production runtime checks require a stable JWT secret, secure production cookie settings and valid HTTPS frontend origins.
 
 ### Database and data flow
 

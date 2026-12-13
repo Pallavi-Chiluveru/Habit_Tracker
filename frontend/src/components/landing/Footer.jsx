@@ -1,20 +1,17 @@
 import { Link } from 'react-router-dom';
 import { scrollToSection, scrollToTop } from '../../utils/scroll.js';
-import lightLogo from '../../assets/lightmodelogo.png';
-import darkLogo from '../../assets/darkmodelogo.png';
-import { useApp } from '../../hooks/useApp.js';
+import Brand from '../Brand.jsx';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 function Footer() {
-  const { theme } = useApp();
   return (
     <footer className="hf-pub-footer">
       <div className="hf-landing__container">
         <div className="hf-pub-footer__top">
           <div className="hf-pub-footer__brand">
             <Link to="/" className="hf-pub-nav__brand" onClick={scrollToTop}>
-              <img className="hf-brand-logo" src={theme === 'dark' ? darkLogo : lightLogo} alt="HabitFlow" />
+              <Brand />
             </Link>
             <p className="hf-pub-footer__desc">
               Personal Life Management System for calm habit building, intentional daily planning,

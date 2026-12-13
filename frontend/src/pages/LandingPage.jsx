@@ -10,6 +10,9 @@ import {
 function LandingPage() {
   return (
     <div className="hf-landing">
+      <div className="electric-atmosphere electric-atmosphere--landing" aria-hidden="true">
+        <i /><i /><i /><i />
+      </div>
       <LandingNavbar />
       <main>
         <HeroSection />

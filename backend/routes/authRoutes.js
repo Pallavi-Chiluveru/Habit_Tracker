@@ -11,8 +11,8 @@ router.post('/register', async (req, res, next) => { try {
  const { name, email, password } = req.body || {};
  if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email) || typeof password !== 'string' || password.length < 8) return res.status(400).json({ message: 'Enter your name, a valid email, and a password of at least 8 characters.' });
  if (await User.exists({ email: email.toLowerCase().trim() })) return res.status(409).json({ message: 'An account with this email already exists.' });
- const user = await User.create({ name: name.trim(), email: email.toLowerCase().trim(), password: await bcrypt.hash(password, 12), timezone: validatedTimezone(req.body.timezone) || 'UTC' }); issueSession(res, user);
- res.status(201).json({ user: { id: user.id, name: user.name, email: user.email, preferences: user.preferences, timezone: user.timezone } });
+ const user = await User.create({ name: name.trim(), email: email.toLowerCase().trim(), password: await bcrypt.hash(password, 12), timezone: validatedTimezone(req.body.timezone) || 'UTC' }); const token = issueSession(res, user);
+ res.status(201).json({ token, user: { id: user.id, name: user.name, email: user.email, preferences: user.preferences, timezone: user.timezone } });
  } catch (e) { next(e); } });
 router.post('/login', async (req, res, next) => { try {
  const { email, password, timezone, remember } = req.body || {};
@@ -21,7 +21,7 @@ router.post('/login', async (req, res, next) => { try {
  if (!user || !await bcrypt.compare(password, user.password)) return res.status(401).json({ message: 'Email or password is incorrect.' });
  const validTimezone = validatedTimezone(timezone);
  if (validTimezone && validTimezone !== user.timezone) { user.timezone = validTimezone; await user.save(); }
- issueSession(res, user, remember === true); res.json({ user: { id: user.id, name: user.name, email: user.email, preferences: user.preferences, timezone: user.timezone } });
+ const token = issueSession(res, user, remember === true); res.json({ token, user: { id: user.id, name: user.name, email: user.email, preferences: user.preferences, timezone: user.timezone } });
  } catch (e) { next(e); } });
 router.post('/logout', (_req, res) => { clearSession(res); res.json({ message: 'Signed out.' }); });
 router.get('/me', requireAuth, (req, res) => res.json({ user: req.user }));

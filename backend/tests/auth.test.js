@@ -20,7 +20,7 @@ const withAuthServer = async (callback) => {
 };
 
 test('registration hashes passwords and login verifies the stored hash', async () => {
-  const original = { exists: User.exists, create: User.create, findOne: User.findOne };
+  const original = { exists: User.exists, create: User.create, findOne: User.findOne, findById: User.findById };
   const originalSecret = process.env.JWT_SECRET;
   const originalMode = process.env.NODE_ENV;
   let storedUser;
@@ -30,6 +30,7 @@ test('registration hashes passwords and login verifies the stored hash', async (
     return storedUser;
   };
   User.findOne = (query) => ({ select: async () => query.email === storedUser.email ? storedUser : null });
+  User.findById = () => ({ select: async () => ({ id: storedUser.id, name: storedUser.name, email: storedUser.email, preferences: storedUser.preferences, timezone: storedUser.timezone }) });
   process.env.JWT_SECRET = 'test-only-signing-secret-long-enough-for-auth-flow';
   delete process.env.NODE_ENV;
 
@@ -41,6 +42,9 @@ test('registration hashes passwords and login verifies the stored hash', async (
         body: JSON.stringify({ name: 'Test User', email: 'Test@example.com', password: 'test-password-123' }),
       });
       assert.equal(registration.status, 201);
+      const registrationData = await registration.json();
+      assert.equal(typeof registrationData.token, 'string');
+      assert.equal(registrationData.user.email, 'test@example.com');
       assert.notEqual(storedUser.password, 'test-password-123');
       assert.equal(await bcrypt.compare('test-password-123', storedUser.password), true);
 
@@ -51,11 +55,39 @@ test('registration hashes passwords and login verifies the stored hash', async (
       });
       assert.equal(login.status, 200);
       assert.match(login.headers.get('set-cookie'), /HttpOnly/);
+      const loginData = await login.json();
+      assert.equal(typeof loginData.token, 'string');
+
+      const me = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: {
+          authorization: `Bearer ${registrationData.token}`,
+          cookie: 'habitflow=stale-cookie-token',
+        },
+      });
+      assert.equal(me.status, 200);
+      assert.equal((await me.json()).user.email, 'test@example.com');
+
+      const loginMe = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { authorization: `Bearer ${loginData.token}` },
+      });
+      assert.equal(loginMe.status, 200);
+      assert.equal((await loginMe.json()).user.email, 'test@example.com');
+
+      const missing = await fetch(`${baseUrl}/api/auth/me`);
+      assert.equal(missing.status, 401);
+      const invalid = await fetch(`${baseUrl}/api/auth/me`, { headers: { authorization: 'Bearer invalid-token' } });
+      assert.equal(invalid.status, 401);
+
+      const logout = await fetch(`${baseUrl}/api/auth/logout`, { method: 'POST' });
+      assert.equal(logout.status, 200);
+      const afterLogout = await fetch(`${baseUrl}/api/auth/me`);
+      assert.equal(afterLogout.status, 401);
     });
   } finally {
     User.exists = original.exists;
     User.create = original.create;
     User.findOne = original.findOne;
+    User.findById = original.findById;
     if (originalSecret === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = originalSecret;
     if (originalMode === undefined) delete process.env.NODE_ENV;

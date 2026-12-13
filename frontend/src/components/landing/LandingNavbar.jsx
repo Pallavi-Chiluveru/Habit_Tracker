@@ -3,14 +3,11 @@ import { Menu, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { scrollToSection, scrollToTop } from '../../utils/scroll.js';
 import Button from '../Button.jsx';
-import lightLogo from '../../assets/lightmodelogo.png';
-import darkLogo from '../../assets/darkmodelogo.png';
-import { useApp } from '../../hooks/useApp.js';
+import Brand from '../Brand.jsx';
 
 function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
-  const { theme } = useApp();
 
   const handleHomeClick = () => {
     setMobileOpen(false);
@@ -32,7 +29,7 @@ function LandingNavbar() {
     <header className="hf-pub-nav">
       <div className="hf-landing__container hf-pub-nav__inner">
         <Link to="/" className="hf-pub-nav__brand" onClick={handleHomeClick}>
-          <img className="hf-brand-logo" src={theme === 'dark' ? darkLogo : lightLogo} alt="HabitFlow" />
+          <Brand />
         </Link>
 
         <nav className="hf-pub-nav__links" aria-label="Primary navigation">
